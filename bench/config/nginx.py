@@ -225,12 +225,18 @@ def get_sites_with_config(bench_path):
 				)
 				continue
 
+		# site_config = site_config
+		# conf = common_site_config
 		ret.append(
 			{
 				"name": site,
 				"port": site_config.get("nginx_port"),
 				"ssl_certificate": site_config.get("ssl_certificate"),
 				"ssl_certificate_key": site_config.get("ssl_certificate_key"),
+				"client_max_body_size": site_config.get("client_max_body_size") or conf.get("client_max_body_size"),
+				"client_body_buffer_size": site_config.get("client_body_buffer_size") or conf.get("client_body_buffer_size"),
+				"client_header_buffer_size": site_config.get("client_header_buffer_size") or conf.get("client_header_buffer_size"),
+				"large_client_header_buffers": site_config.get("large_client_header_buffers") or conf.get("large_client_header_buffers"),
 			}
 		)
 
