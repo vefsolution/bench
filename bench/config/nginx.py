@@ -14,6 +14,13 @@ from bench.bench import Bench
 from bench.utils import get_bench_name
 
 
+NGINX_CONFIG_KEYS = [
+	"client_max_body_size",
+	"client_body_buffer_size",
+	"client_header_buffer_size",
+	"large_client_header_buffers",
+]
+
 def make_nginx_conf(bench_path, yes=False, logging=None, log_format=None):
 	conf_path = os.path.join(bench_path, "config", "nginx.conf")
 
@@ -44,6 +51,10 @@ def make_nginx_conf(bench_path, yes=False, logging=None, log_format=None):
 		"allow_rate_limiting": allow_rate_limiting,
 		# for nginx map variable
 		"random_string": "".join(random.choice(string.ascii_lowercase) for i in range(7)),
+		**{
+			key: config.get(key)
+			for key in NGINX_CONFIG_KEYS
+		}
 	}
 
 	if logging and logging != "none":
@@ -225,12 +236,20 @@ def get_sites_with_config(bench_path):
 				)
 				continue
 
+		nginx_config = {
+			key: site_config.get(key) or conf.get(key)
+			for key in NGINX_CONFIG_KEYS
+		}
+
+		# site_config = site_config
+		# conf = common_site_config
 		ret.append(
 			{
 				"name": site,
 				"port": site_config.get("nginx_port"),
 				"ssl_certificate": site_config.get("ssl_certificate"),
 				"ssl_certificate_key": site_config.get("ssl_certificate_key"),
+				**nginx_config,
 			}
 		)
 
@@ -241,6 +260,7 @@ def get_sites_with_config(bench_path):
 					domain = {"domain": domain}
 
 				domain["name"] = site
+				domain.update(nginx_config)
 				ret.append(domain)
 
 	use_wildcard_certificate(bench_path, ret)
