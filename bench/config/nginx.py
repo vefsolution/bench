@@ -202,6 +202,13 @@ def get_sites_with_config(bench_path):
 	conf = bench.conf
 	dns_multitenant = conf.get("dns_multitenant")
 
+	nginx_config_keys = [
+		"client_max_body_size",
+		"client_body_buffer_size",
+		"client_header_buffer_size",
+		"large_client_header_buffers",
+	]
+
 	ret = []
 	for site in sites:
 		try:
@@ -225,6 +232,11 @@ def get_sites_with_config(bench_path):
 				)
 				continue
 
+		nginx_config = {
+			key: site_config.get(key) or conf.get(key)
+			for key in nginx_config_keys
+		}
+
 		# site_config = site_config
 		# conf = common_site_config
 		ret.append(
@@ -233,10 +245,7 @@ def get_sites_with_config(bench_path):
 				"port": site_config.get("nginx_port"),
 				"ssl_certificate": site_config.get("ssl_certificate"),
 				"ssl_certificate_key": site_config.get("ssl_certificate_key"),
-				"client_max_body_size": site_config.get("client_max_body_size") or conf.get("client_max_body_size"),
-				"client_body_buffer_size": site_config.get("client_body_buffer_size") or conf.get("client_body_buffer_size"),
-				"client_header_buffer_size": site_config.get("client_header_buffer_size") or conf.get("client_header_buffer_size"),
-				"large_client_header_buffers": site_config.get("large_client_header_buffers") or conf.get("large_client_header_buffers"),
+				**nginx_config,
 			}
 		)
 
@@ -247,6 +256,7 @@ def get_sites_with_config(bench_path):
 					domain = {"domain": domain}
 
 				domain["name"] = site
+				domain.update(nginx_config)
 				ret.append(domain)
 
 	use_wildcard_certificate(bench_path, ret)
