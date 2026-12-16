@@ -14,6 +14,13 @@ from bench.bench import Bench
 from bench.utils import get_bench_name
 
 
+NGINX_CONFIG_KEYS = [
+	"client_max_body_size",
+	"client_body_buffer_size",
+	"client_header_buffer_size",
+	"large_client_header_buffers",
+]
+
 def make_nginx_conf(bench_path, yes=False, logging=None, log_format=None):
 	conf_path = os.path.join(bench_path, "config", "nginx.conf")
 
@@ -44,6 +51,10 @@ def make_nginx_conf(bench_path, yes=False, logging=None, log_format=None):
 		"allow_rate_limiting": allow_rate_limiting,
 		# for nginx map variable
 		"random_string": "".join(random.choice(string.ascii_lowercase) for i in range(7)),
+		**{
+			key: config.get(key)
+			for key in NGINX_CONFIG_KEYS
+		}
 	}
 
 	if logging and logging != "none":
@@ -202,13 +213,6 @@ def get_sites_with_config(bench_path):
 	conf = bench.conf
 	dns_multitenant = conf.get("dns_multitenant")
 
-	nginx_config_keys = [
-		"client_max_body_size",
-		"client_body_buffer_size",
-		"client_header_buffer_size",
-		"large_client_header_buffers",
-	]
-
 	ret = []
 	for site in sites:
 		try:
@@ -234,7 +238,7 @@ def get_sites_with_config(bench_path):
 
 		nginx_config = {
 			key: site_config.get(key) or conf.get(key)
-			for key in nginx_config_keys
+			for key in NGINX_CONFIG_KEYS
 		}
 
 		# site_config = site_config
